@@ -235,6 +235,63 @@
   initFavButtons();
 
   /* =====================================================
+     LISTING CONTACT — WhatsApp + tracked "Show number"
+     GA4 events carry the car, never the buyer's details.
+     ===================================================== */
+  var ajaxUrl = (typeof IC !== 'undefined' ? IC.ajaxUrl : '/wp-admin/admin-ajax.php');
+
+  function trackContact(event, pixelEvent, carId, carTitle) {
+    var car = { car_id: String(carId || ''), car_title: carTitle || '' };
+    if (typeof window.gtag === 'function') window.gtag('event', event, car);
+    if (typeof window.fbq === 'function') {
+      window.fbq('track', pixelEvent, { content_ids: [car.car_id], content_name: car.car_title, content_type: 'vehicle' });
+    }
+  }
+
+  var contact = document.querySelector('.ic-contact');
+  if (contact) {
+    var waLink    = contact.querySelector('.ic-contact__wa');
+    var revealBtn = contact.querySelector('.ic-contact__reveal');
+    var revealErr = contact.querySelector('.ic-contact__error');
+
+    if (waLink) {
+      waLink.addEventListener('click', function () {
+        trackContact('whatsapp_click', 'Contact', contact.dataset.carId, contact.dataset.carTitle);
+      });
+    }
+
+    if (revealBtn) {
+      revealBtn.addEventListener('click', function () {
+        var body = new FormData();
+        body.append('action', 'ic_show_number');
+        body.append('car_id', contact.dataset.carId);
+        revealBtn.disabled = true;
+        revealErr.hidden = true;
+        fetch(ajaxUrl, { method: 'POST', body: body })
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (!res.success) throw new Error(res.data && res.data.message);
+            var link = document.createElement('a');
+            link.href = 'tel:' + res.data.tel;
+            link.className = 'btn btn-dark btn-full ic-contact__number';
+            link.textContent = res.data.phone;
+            link.addEventListener('click', function () {
+              trackContact('call_click', 'Contact', contact.dataset.carId, contact.dataset.carTitle);
+            });
+            revealBtn.replaceWith(link);
+            link.focus();
+            trackContact('show_number', 'Contact', contact.dataset.carId, contact.dataset.carTitle);
+          })
+          .catch(function () {
+            revealBtn.disabled = false;
+            revealErr.textContent = 'Could not load the number. Please try again or use the enquiry form.';
+            revealErr.hidden = false;
+          });
+      });
+    }
+  }
+
+  /* =====================================================
      AJAX ENQUIRY FORM
      ===================================================== */
   var enquiryForm = document.getElementById('ic-car-enquiry-form');
@@ -244,7 +301,7 @@
       var msg    = document.getElementById('ic-enquiry-msg');
       var data   = new FormData(enquiryForm);
       data.append('action', 'ic_enquiry');
-      data.append('nonce',  (typeof IC !== 'undefined' ? IC.nonce : ''));
+      var carId = data.get('car_id');
 
       var submitBtn = enquiryForm.querySelector('button[type="submit"]');
       if (submitBtn) {
@@ -252,10 +309,14 @@
         submitBtn.textContent = 'Sending...';
       }
 
-      fetch((typeof IC !== 'undefined' ? IC.ajaxUrl : '/wp-admin/admin-ajax.php'), {
-        method: 'POST',
-        body:   data,
-      })
+      fetch(ajaxUrl + '?action=ic_fresh_nonce', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (res) { return res.data.nonce; })
+        .catch(function () { return (typeof IC !== 'undefined' ? IC.nonce : ''); })
+        .then(function (nonce) {
+          data.append('nonce', nonce);
+          return fetch(ajaxUrl, { method: 'POST', body: data });
+        })
         .then(function (r) { return r.json(); })
         .then(function (res) {
           if (msg) {
@@ -263,7 +324,10 @@
             msg.textContent  = res.data && res.data.message ? res.data.message : (res.success ? 'Sent!' : 'Error.');
             msg.className    = 'ic-form-msg ' + (res.success ? 'ic-form-msg--success' : 'ic-form-msg--error');
           }
-          if (res.success) enquiryForm.reset();
+          if (res.success) {
+            enquiryForm.reset();
+            trackContact('generate_lead', 'Lead', carId, contact ? contact.dataset.carTitle : '');
+          }
         })
         .catch(function () {
           if (msg) {

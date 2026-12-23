@@ -1239,7 +1239,11 @@
 .ic-single-price-card__seller { margin-bottom: 1rem; }
 .ic-single-price-card__dealer { display: block; font-weight: 700; font-size: .9rem; }
 .ic-single-price-card__location { display: block; font-size: .8rem; color: var(--grey-5); }
-.ic-single-price-card__phone { text-align: center; }
+.ic-contact { display: flex; flex-direction: column; gap: .5rem; }
+.ic-contact__wa { background: #0b7a3e; border-color: #0b7a3e; color: var(--white); }
+.ic-contact__wa:hover { background: #086131; border-color: #086131; color: var(--white); }
+.ic-contact__note { font-size: .8rem; color: var(--grey-5); margin: .25rem 0 0; }
+.ic-contact__error { font-size: .8rem; color: #721c24; margin: 0; }
 
 /* Enquiry form */
 .ic-single-enquiry-card {

@@ -28,8 +28,6 @@ while ( have_posts() ) :
     $city        = get_post_meta( $post_id, '_ic_city', true );
     $suburb      = get_post_meta( $post_id, '_ic_suburb', true );
     $state_code  = get_post_meta( $post_id, '_ic_state', true );
-    $phone       = get_post_meta( $post_id, '_ic_phone', true );
-    $email       = get_post_meta( $post_id, '_ic_email', true );
     $finance_mo  = get_post_meta( $post_id, '_ic_finance_mo', true );
     $badge_type  = get_post_meta( $post_id, '_ic_badge_type', true );
 
@@ -188,11 +186,7 @@ while ( have_posts() ) :
             <?php if ( $suburb || $state_code ) echo '<span class="ic-single-price-card__location">' . esc_html( trim( $suburb . ', ' . $state_code, ', ' ) ) . '</span>'; ?>
           </div>
           <?php endif; ?>
-          <?php if ( $phone ) : ?>
-          <a href="tel:<?php echo esc_attr( preg_replace( '/[^0-9+]/', '', $phone ) ); ?>" class="btn btn-dark btn-full ic-single-price-card__phone">
-            <?php echo esc_html( $phone ); ?>
-          </a>
-          <?php endif; ?>
+          <?php ic_render_contact_buttons( $post_id ); ?>
         </div>
 
         <!-- ENQUIRY FORM -->
@@ -221,7 +215,7 @@ while ( have_posts() ) :
             <button type="submit" class="btn btn-primary btn-full">
               <?php esc_html_e( 'Send Enquiry', 'imanicars' ); ?>
             </button>
-            <p class="ic-form-disclaimer"><?php esc_html_e( 'Your details are sent directly to the seller. We never share your info with third parties.', 'imanicars' ); ?></p>
+            <p class="ic-form-disclaimer"><?php esc_html_e( 'Your details go to the seller, with a copy to Imani Cars.', 'imanicars' ); ?></p>
           </form>
         </div>
 

@@ -7,9 +7,11 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'IC_THEME_VERSION', '1.0.0' );
+define( 'IC_THEME_VERSION', '1.1.0' );
 define( 'IC_THEME_DIR',     get_template_directory() );
 define( 'IC_THEME_URI',     get_template_directory_uri() );
+
+require_once IC_THEME_DIR . '/inc/contact.php';
 
 /* =========================================================
    THEME SUPPORT
@@ -158,10 +160,11 @@ function ic_handle_enquiry() {
         wp_send_json_error( [ 'message' => 'Please fill in all required fields.' ] );
     }
     $car_title = $car_id ? get_the_title( $car_id ) : 'General Enquiry';
-    $to        = get_option( 'admin_email' );
+    $mail      = ic_enquiry_mail_args( $car_id, $email );
     $subject   = 'Enquiry for ' . $car_title . ' from ' . $name;
     $body      = "Name: {$name}\nEmail: {$email}\nPhone: {$phone}\n\nMessage:\n{$message}";
-    $sent = wp_mail( $to, $subject, $body );
+    if ( $car_id ) $body .= "\n\nListing: " . get_permalink( $car_id );
+    $sent = wp_mail( $mail['to'], $subject, $body, $mail['headers'] );
     if ( $sent ) {
         wp_send_json_success( [ 'message' => "Your enquiry has been sent! We'll be in touch soon." ] );
     } else {
@@ -579,8 +582,8 @@ function ic_seo_head() {
                 'priceCurrency'=> 'AUD',
                 'availability' => 'https://schema.org/InStock',
                 'seller'       => [
-                    '@type' => 'AutoDealer',
-                    'name'  => $dealer_name ? $dealer_name : 'Imani Cars Dealer',
+                    '@type' => ic_is_private_seller( $pid ) ? 'Person' : 'AutoDealer',
+                    'name'  => $dealer_name ? $dealer_name : ( ic_is_private_seller( $pid ) ? 'Private seller' : 'Imani Cars Dealer' ),
                     'url'   => $site_url,
                 ],
             ],
@@ -863,7 +866,7 @@ function ic_register_vehicle_meta() {
         '_ic_badge', '_ic_odometer', '_ic_transmission', '_ic_fuel_type',
         '_ic_body_type', '_ic_engine', '_ic_colour', '_ic_doors', '_ic_seats',
         '_ic_condition', '_ic_seller_type', '_ic_dealer_name', '_ic_city',
-        '_ic_suburb', '_ic_state', '_ic_phone', '_ic_email', '_ic_finance_mo',
+        '_ic_suburb', '_ic_state', '_ic_phone', '_ic_whatsapp', '_ic_email', '_ic_finance_mo',
         '_ic_badge_type', '_ic_gallery',
     ];
 
